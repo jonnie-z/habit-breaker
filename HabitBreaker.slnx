@@ -1,2 +1,7 @@
 <Solution>
+  <Project Path="src/HabitBreaker.Api/HabitBreaker.Api.csproj" />
+  <Project Path="src/HabitBreaker.Application/HabitBreaker.Application.csproj" />
+  <Project Path="src/HabitBreaker.Domain/HabitBreaker.Domain.csproj" />
+  <Project Path="src/HabitBreaker.Infrastructure/HabitBreaker.Infrastructure.csproj" />
+  <Project Path="tests/HabitBreaker.Core.Tests/HabitBreaker.Core.Tests.csproj" />
 </Solution>
