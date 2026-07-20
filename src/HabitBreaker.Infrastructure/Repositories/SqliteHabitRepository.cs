@@ -1,5 +1,6 @@
 ﻿using HabitBreaker.Domain.Models;
 using HabitBreaker.Infrastructure.Interfaces;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace HabitBreaker.Infrastructure.Repositories;
@@ -13,6 +14,16 @@ public class SqliteHabitRepository : IHabitRepository
         _contextOptions = contextOptions;
         using var context = CreateContext();
         context.Database.EnsureDeleted();
+        context.Database.EnsureCreated();
+    }
+
+    public SqliteHabitRepository(string connectionString)
+    {
+        _contextOptions = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(connectionString)
+            .Options;
+
+        using var context = CreateContext();
         context.Database.EnsureCreated();
     }
 
