@@ -16,7 +16,6 @@ public class HabitTests
     private readonly DbContextOptions<AppDbContext> _contextOptions;
 
     //Given a saved habit, when I close and reopen the application, then it remains available.
-    //Given a blank name, when I try to create a habit, then creation is rejected with a useful message.
     //Given multiple habits, when I list them, then each has a stable identifier suitable for later commands.
     public HabitTests()
     {
@@ -35,12 +34,54 @@ public class HabitTests
     public void WhenValidHabitCreated_HabitAppearsInList()
     {
         HabitCreateDto createDto = new() { Name = "habit1" };
+        string? habitId = null;
 
-        string? habitId = _habitService.CreateHabit(createDto);
+        try
+        {
+            habitId = _habitService.CreateHabit(createDto);
+        }
+        catch (Exception) { }
         List<HabitViewDto> habits = _habitService.GetAllHabits();
 
         Assert.NotNull(habitId);
         Assert.Single(habits);
         Assert.Equal("habit1", habits[0].Name);
+    }
+
+    [Fact]
+    public void WhenHabitCreatedWithEmptyName_HabitCreationRejected()
+    {
+        HabitCreateDto createDto = new();
+        string? habitId = null;
+
+        try
+        {
+            habitId = _habitService.CreateHabit(createDto);
+        }
+        catch (Exception) { }
+        List<HabitViewDto> habits = _habitService.GetAllHabits();
+
+        Assert.Null(habitId);
+        Assert.Empty(habits);
+    }
+
+    [Fact]
+    public void WhenMultipleHabitsCreated_EachHaveUniqueIdentifiers()
+    {
+        HabitCreateDto createDto1 = new() { Name = "habit1" };
+        HabitCreateDto createDto2 = new() { Name = "habit2" };
+        string? habit1Id = null;
+        string? habit2Id = null;
+
+        try
+        {
+            habit1Id = _habitService.CreateHabit(createDto1);
+            habit2Id = _habitService.CreateHabit(createDto1);
+        }
+        catch (Exception) { }
+        List<HabitViewDto> habits = _habitService.GetAllHabits();
+
+        Assert.NotEmpty(habits);
+        Assert.NotEqual(habits[0].Id, habits[1].Id);
     }
 }

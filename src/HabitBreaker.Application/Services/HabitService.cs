@@ -17,6 +17,11 @@ public class HabitService : IHabitService
 
     public string? CreateHabit(HabitCreateDto createDto)
     {
+        if (string.IsNullOrEmpty(createDto.Name))
+        {
+            throw new FormatException("Habit Name cannot be empty");
+        }
+
         var dbModel = new HabitModel
         {
             Name = createDto.Name
@@ -46,6 +51,7 @@ public class HabitService : IHabitService
 
         return dbHabits.Select(h => new HabitViewDto
         {
+            Id = h.Id,
             Name = h.Name
         }).ToList();
     }
