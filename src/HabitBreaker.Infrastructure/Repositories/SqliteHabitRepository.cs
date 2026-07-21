@@ -1,56 +1,39 @@
 ﻿using HabitBreaker.Domain.Models;
+using HabitBreaker.Infrastructure.Context;
 using HabitBreaker.Infrastructure.Interfaces;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace HabitBreaker.Infrastructure.Repositories;
 
-public class SqliteHabitRepository : IHabitRepository
+public sealed class SqliteHabitRepository : IHabitRepository
 {
-    private readonly DbContextOptions<AppDbContext> _contextOptions;
+    private readonly IDbContextFactory<AppDbContext> _contextFactory;
 
-    public SqliteHabitRepository(DbContextOptions<AppDbContext> contextOptions)
+    public SqliteHabitRepository(IDbContextFactory<AppDbContext> contextFactory)
     {
-        _contextOptions = contextOptions;
-        using var context = CreateContext();
-        context.Database.EnsureDeleted();
-        context.Database.EnsureCreated();
+        _contextFactory = contextFactory;
     }
 
-    public SqliteHabitRepository(string connectionString)
+    public async Task AddAsync(HabitModel habit, CancellationToken cancellationToken = default)
     {
-        _contextOptions = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(connectionString)
-            .Options;
-
-        using var context = CreateContext();
-        context.Database.EnsureCreated();
-    }
-
-    private AppDbContext CreateContext()
-    {
-        return new AppDbContext(_contextOptions);
-    }
-
-    public void Add(HabitModel habit)
-    {
-        using var context = CreateContext();
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         context.Habits.Add(habit);
-        context.SaveChanges();
+
+        await context.SaveChangesAsync(cancellationToken);
     }
 
-    public List<HabitModel> GetAll()
+    public async Task<List<HabitModel>> GetAllAsync()
     {
-        using var context = CreateContext();
+        await using var context = await _contextFactory.CreateDbContextAsync();
 
-        return context.Habits.ToList();
+        return await context.Habits.ToListAsync();
     }
 
-    public HabitModel? GetById(Guid id)
+    public async Task<HabitModel?> GetByIdAsync(string id)
     {
-        using var context = CreateContext();
+        await using var context = await _contextFactory.CreateDbContextAsync();
 
-        return context.Habits.Find(id);
+        return await context.Habits.FindAsync(id);
     }
 }

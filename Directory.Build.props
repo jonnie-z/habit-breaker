@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Separate multiple warning numbers with a comma or semicolon -->
+    <NoWarn>$(NoWarn);CA1873</NoWarn>
+  </PropertyGroup>
+</Project>

@@ -1,7 +1,7 @@
 ﻿using HabitBreaker.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace HabitBreaker.Infrastructure;
+namespace HabitBreaker.Infrastructure.Context;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

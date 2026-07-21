@@ -2,7 +2,7 @@
 
 public interface IBaseRepository<T>
 {
-    void Add(T entity);
-    T? GetById(Guid id);
-    List<T> GetAll();
+    Task AddAsync(T entity, CancellationToken cancellationToken = default);
+    Task<T?> GetByIdAsync(string id);
+    Task<List<T>> GetAllAsync();
 }

@@ -1,47 +1,52 @@
 ﻿using HabitBreaker.Application.DTO;
 using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Application.Services;
-using HabitBreaker.Infrastructure;
+using HabitBreaker.Infrastructure.Context;
 using HabitBreaker.Infrastructure.Interfaces;
 using HabitBreaker.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace HabitBreaker.Core.Tests;
 
-public class HabitTests
+public class HabitTests : IDisposable
 {
-    private readonly IHabitService _habitService;
     private readonly SqliteConnection _connection;
-    private readonly DbContextOptions<AppDbContext> _contextOptions;
+    private readonly IHabitService _habitService;
 
-    //Given a saved habit, when I close and reopen the application, then it remains available.
-    //Given multiple habits, when I list them, then each has a stable identifier suitable for later commands.
     public HabitTests()
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        _contextOptions = new DbContextOptionsBuilder<AppDbContext>()
+        var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(_connection)
             .Options;
 
-        IHabitRepository inMemoryHabitRepository = new SqliteHabitRepository(_contextOptions);
-        _habitService = new HabitService(inMemoryHabitRepository);
+        using var context = new AppDbContext(options);
+        context.Database.EnsureCreated();
+
+        var contextFactory = new TestDbContextFactory(options);
+
+        IHabitRepository repository = new SqliteHabitRepository(contextFactory);
+
+        var logger = NullLogger<HabitService>.Instance;
+        _habitService = new HabitService(repository, logger);
     }
 
     [Fact]
-    public void WhenValidHabitCreated_HabitAppearsInList()
+    public async Task WhenValidHabitCreated_HabitAppearsInList()
     {
         HabitCreateDto createDto = new() { Name = "habit1" };
         string? habitId = null;
 
         try
         {
-            habitId = _habitService.CreateHabit(createDto);
+            habitId = await _habitService.CreateHabitAsync(createDto);
         }
         catch (Exception) { }
-        List<HabitViewDto> habits = _habitService.GetAllHabits();
+        List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
 
         Assert.NotNull(habitId);
         Assert.Single(habits);
@@ -49,24 +54,24 @@ public class HabitTests
     }
 
     [Fact]
-    public void WhenHabitCreatedWithEmptyName_HabitCreationRejected()
+    public async Task WhenHabitCreatedWithEmptyName_HabitCreationRejected()
     {
         HabitCreateDto createDto = new();
         string? habitId = null;
 
         try
         {
-            habitId = _habitService.CreateHabit(createDto);
+            habitId = await _habitService.CreateHabitAsync(createDto);
         }
         catch (Exception) { }
-        List<HabitViewDto> habits = _habitService.GetAllHabits();
+        List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
 
         Assert.Null(habitId);
         Assert.Empty(habits);
     }
 
     [Fact]
-    public void WhenMultipleHabitsCreated_EachHaveUniqueIdentifiers()
+    public async Task WhenMultipleHabitsCreated_EachHaveUniqueIdentifiers()
     {
         HabitCreateDto createDto1 = new() { Name = "habit1" };
         HabitCreateDto createDto2 = new() { Name = "habit2" };
@@ -75,13 +80,18 @@ public class HabitTests
 
         try
         {
-            habit1Id = _habitService.CreateHabit(createDto1);
-            habit2Id = _habitService.CreateHabit(createDto1);
+            habit1Id = await _habitService.CreateHabitAsync(createDto1);
+            habit2Id = await _habitService.CreateHabitAsync(createDto1);
         }
         catch (Exception) { }
-        List<HabitViewDto> habits = _habitService.GetAllHabits();
+        List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
 
         Assert.NotEmpty(habits);
         Assert.NotEqual(habits[0].Id, habits[1].Id);
+    }
+
+    public void Dispose()
+    {
+        _connection.Dispose();
     }
 }
