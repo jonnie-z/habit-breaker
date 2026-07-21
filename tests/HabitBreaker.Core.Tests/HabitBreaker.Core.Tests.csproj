@@ -15,8 +15,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\HabitBreaker.Api\HabitBreaker.Console.csproj" />
     <ProjectReference Include="..\..\src\HabitBreaker.Application\HabitBreaker.Application.csproj" />
+    <ProjectReference Include="..\..\src\HabitBreaker.ConsoleApp\HabitBreaker.ConsoleApp.csproj" />
     <ProjectReference Include="..\..\src\HabitBreaker.Domain\HabitBreaker.Domain.csproj" />
     <ProjectReference Include="..\..\src\HabitBreaker.Infrastructure\HabitBreaker.Infrastructure.csproj" />
   </ItemGroup>

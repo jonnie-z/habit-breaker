@@ -1,6 +1,6 @@
-﻿namespace HabitBreaker.Domain.Models;
+﻿namespace HabitBreaker.Domain.Entities;
 
-public class HabitModel
+public class Habit
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Name { get; set; } = string.Empty;

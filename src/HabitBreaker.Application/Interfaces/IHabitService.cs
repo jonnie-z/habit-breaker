@@ -1,5 +1,4 @@
 ﻿using HabitBreaker.Application.DTO;
-using HabitBreaker.Domain.Models;
 
 namespace HabitBreaker.Application.Interfaces;
 

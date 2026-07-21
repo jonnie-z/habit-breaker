@@ -1,9 +1,9 @@
 ﻿using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Infrastructure.Interfaces;
-using HabitBreaker.Domain.Models;
 using HabitBreaker.Application.DTO;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using HabitBreaker.Domain.Entities;
 
 namespace HabitBreaker.Application.Services;
 
@@ -25,7 +25,7 @@ public class HabitService : IHabitService
             throw new FormatException("Habit Name cannot be empty");
         }
 
-        var dbModel = new HabitModel
+        var dbModel = new Habit
         {
             Name = createDto.Name
         };
@@ -50,7 +50,7 @@ public class HabitService : IHabitService
 
     public async Task<List<HabitViewDto>> GetHabitsAsync(CancellationToken cancellationToken = default)
     {
-        List<HabitModel> dbHabits = await _repository.GetAllAsync();
+        List<Habit> dbHabits = await _repository.GetAllAsync();
 
         return dbHabits.Select(h => new HabitViewDto
         {

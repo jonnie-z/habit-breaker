@@ -6,7 +6,9 @@ using HabitBreaker.Infrastructure.Interfaces;
 using HabitBreaker.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestPlatform.CommunicationUtilities;
 
 namespace HabitBreaker.Core.Tests;
 
@@ -35,6 +37,7 @@ public class HabitTests : IDisposable
         _habitService = new HabitService(repository, logger);
     }
 
+    // ** [HB-001] ** //
     [Fact]
     public async Task WhenValidHabitCreated_HabitAppearsInList()
     {
@@ -89,6 +92,20 @@ public class HabitTests : IDisposable
         Assert.NotEmpty(habits);
         Assert.NotEqual(habits[0].Id, habits[1].Id);
     }
+
+    //Given an existing habit, when I log an occurrence, then an occurrence with its own stable identifier, the habit identifier, and a timestamp is persisted.
+    //Given multiple occurrences for a habit, when I view its history, then all occurrences are displayed in chronological order with their timestamps.
+    //Given a persisted occurrence, when I close and reopen the application, then the occurrence remains in that habit's history.
+    //Given a nonexistent habit identifier, when I try to log or retrieve occurrences, then the operation is rejected with a useful message and no occurrence is saved.
+    //Given two habits, when I view one habit's history, then occurrences belonging to the other habit are not included.
+
+    // ** [HB-002] ** //
+    [Fact]
+    public async Task GivenExistingHabit_WhenOccurrenceLogged_ItPersists()
+    {
+
+    }
+
 
     public void Dispose()
     {

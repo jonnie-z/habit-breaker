@@ -65,15 +65,13 @@ public sealed class ConsoleApplication
 
         try
         {
-
+            await _habitService.CreateHabitAsync(createDto, cancellationToken);
+            Console.WriteLine("Habit created.");
         }
         catch (FormatException)
         {
-            Console.WriteLine();
+            Console.WriteLine("Habit must have a name.");
         }
-        await _habitService.CreateHabitAsync(createDto, cancellationToken);
-
-        Console.WriteLine("Habit created.");
     }
 
     private async Task ListHabitsAsync(CancellationToken cancellationToken)

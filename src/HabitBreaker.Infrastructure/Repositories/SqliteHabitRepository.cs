@@ -1,4 +1,4 @@
-﻿using HabitBreaker.Domain.Models;
+﻿using HabitBreaker.Domain.Entities;
 using HabitBreaker.Infrastructure.Context;
 using HabitBreaker.Infrastructure.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +14,7 @@ public sealed class SqliteHabitRepository : IHabitRepository
         _contextFactory = contextFactory;
     }
 
-    public async Task AddAsync(HabitModel habit, CancellationToken cancellationToken = default)
+    public async Task AddAsync(Habit habit, CancellationToken cancellationToken = default)
     {
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -23,14 +23,14 @@ public sealed class SqliteHabitRepository : IHabitRepository
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<List<HabitModel>> GetAllAsync()
+    public async Task<List<Habit>> GetAllAsync()
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
         return await context.Habits.ToListAsync();
     }
 
-    public async Task<HabitModel?> GetByIdAsync(string id)
+    public async Task<Habit?> GetByIdAsync(string id)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
 
