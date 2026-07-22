@@ -1,14 +1,13 @@
 ﻿using HabitBreaker.Application.DTO;
 using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Application.Services;
-using HabitBreaker.Infrastructure.Context;
-using HabitBreaker.Infrastructure.Interfaces;
+using HabitBreaker.Domain.Models;
+using HabitBreaker.Infrastructure.Persistence;
 using HabitBreaker.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.VisualStudio.TestPlatform.CommunicationUtilities;
+using System.Diagnostics;
 
 namespace HabitBreaker.Core.Tests;
 
@@ -34,7 +33,8 @@ public class HabitTests : IDisposable
         IHabitRepository repository = new SqliteHabitRepository(contextFactory);
 
         var logger = NullLogger<HabitService>.Instance;
-        _habitService = new HabitService(repository, logger);
+        var timeProvider = TimeProvider.System;
+        _habitService = new HabitService(repository, logger, timeProvider);
     }
 
     // ** [HB-001] ** //
@@ -42,13 +42,13 @@ public class HabitTests : IDisposable
     public async Task WhenValidHabitCreated_HabitAppearsInList()
     {
         HabitCreateDto createDto = new() { Name = "habit1" };
-        string? habitId = null;
+        HabitId? habitId = null;
 
         try
         {
             habitId = await _habitService.CreateHabitAsync(createDto);
         }
-        catch (Exception) { }
+        catch (Exception) {   }
         List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
 
         Assert.NotNull(habitId);
@@ -60,7 +60,7 @@ public class HabitTests : IDisposable
     public async Task WhenHabitCreatedWithEmptyName_HabitCreationRejected()
     {
         HabitCreateDto createDto = new();
-        string? habitId = null;
+        HabitId? habitId = null;
 
         try
         {
@@ -78,8 +78,8 @@ public class HabitTests : IDisposable
     {
         HabitCreateDto createDto1 = new() { Name = "habit1" };
         HabitCreateDto createDto2 = new() { Name = "habit2" };
-        string? habit1Id = null;
-        string? habit2Id = null;
+        HabitId? habit1Id = null;
+        HabitId? habit2Id = null;
 
         try
         {
@@ -93,6 +93,63 @@ public class HabitTests : IDisposable
         Assert.NotEqual(habits[0].Id, habits[1].Id);
     }
 
+    [Fact]
+    public async Task Console_UserCanCreateHabit()
+    {
+        var process = new Process();
+
+        process.StartInfo = new ProcessStartInfo
+        {
+            FileName = "HabitBreaker.ConsoleApp.exe",
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+
+        process.Start();
+
+        await process.StandardInput.WriteLineAsync("1");
+        await process.StandardInput.WriteLineAsync("Exercise");
+        await process.StandardInput.WriteLineAsync("0");
+        process.StandardInput.Close();
+
+        string output = await process.StandardOutput.ReadToEndAsync();
+
+        await process.WaitForExitAsync();
+
+        Assert.Contains("Habit created.", output);
+    }
+
+    [Fact]
+    public async Task Console_UserCanListHabits()
+    {
+        var process = new Process();
+
+        process.StartInfo = new ProcessStartInfo
+        {
+            FileName = "HabitBreaker.ConsoleApp.exe",
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+
+        process.Start();
+
+        await process.StandardInput.WriteLineAsync("1");
+        await process.StandardInput.WriteLineAsync("Exercise");
+        await process.StandardInput.WriteLineAsync("2");
+        await process.StandardInput.WriteLineAsync("0");
+        process.StandardInput.Close();
+
+        string output = await process.StandardOutput.ReadToEndAsync();
+
+        await process.WaitForExitAsync();
+
+        Assert.Contains(": Exercise", output);
+    }
+
     //Given an existing habit, when I log an occurrence, then an occurrence with its own stable identifier, the habit identifier, and a timestamp is persisted.
     //Given multiple occurrences for a habit, when I view its history, then all occurrences are displayed in chronological order with their timestamps.
     //Given a persisted occurrence, when I close and reopen the application, then the occurrence remains in that habit's history.
@@ -103,7 +160,18 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task GivenExistingHabit_WhenOccurrenceLogged_ItPersists()
     {
+        HabitCreateDto habit = new() { Name = "Exercise" };
+        HabitId habitId = await _habitService.CreateHabitAsync(habit);
 
+        DateTimeOffset offset = DateTimeOffset.Now;
+        string timestamp = offset.ToString();
+
+        await _habitService.RecordOccurrenceAsync(habitId);
+
+        List<HabitOccurrenceViewDto> occurrences = await _habitService.GetHabitOccurrencesByHabitAsync(habitId);
+
+        Assert.Single(occurrences);
+        Assert.Equal(timestamp, occurrences[0].Timestamp);
     }
 
 

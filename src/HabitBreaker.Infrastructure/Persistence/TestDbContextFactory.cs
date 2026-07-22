@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
-namespace HabitBreaker.Infrastructure.Context;
+namespace HabitBreaker.Infrastructure.Persistence;
 
 public class TestDbContextFactory : IDbContextFactory<AppDbContext>
 {

@@ -2,8 +2,7 @@
 using HabitBreaker.Application.Services;
 using HabitBreaker.ConsoleApp;
 using HabitBreaker.Domain.Settings;
-using HabitBreaker.Infrastructure.Context;
-using HabitBreaker.Infrastructure.Interfaces;
+using HabitBreaker.Infrastructure.Persistence;
 using HabitBreaker.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +28,7 @@ builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseSqlite(
 
 builder.Services.AddTransient<IHabitRepository, SqliteHabitRepository>();
 builder.Services.AddTransient<IHabitService, HabitService>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddTransient<ConsoleApplication>();
 
 builder.Logging.ClearProviders();
