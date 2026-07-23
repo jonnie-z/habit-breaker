@@ -8,5 +8,6 @@ public interface IHabitRepository
     Task<Habit> GetByIdAsync(HabitId habitId, CancellationToken cancellationToken = default);
     Task<List<Habit>> GetAllAsync(CancellationToken cancellationToken = default);
     //Task SaveAsync(Habit habit, CancellationToken cancellationToken = default);
-    Task RecordOccurrenceAsync(HabitId habit, DateTimeOffset timestamp, CancellationToken cancellationToken = default);
+    Task<HabitOccurrenceId> RecordOccurrenceAsync(HabitId habit, DateTimeOffset timestamp, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HabitOccurrence>> GetOccurrencesAsync(HabitId habitId, CancellationToken cancellationToken = default);
 }

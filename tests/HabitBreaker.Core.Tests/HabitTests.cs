@@ -1,4 +1,5 @@
-﻿using HabitBreaker.Application.DTO;
+﻿using HabitBreaker.Application.Abstractions;
+using HabitBreaker.Application.DTO;
 using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Application.Services;
 using HabitBreaker.Domain.Models;
@@ -150,7 +151,6 @@ public class HabitTests : IDisposable
         Assert.Contains(": Exercise", output);
     }
 
-    //Given an existing habit, when I log an occurrence, then an occurrence with its own stable identifier, the habit identifier, and a timestamp is persisted.
     //Given multiple occurrences for a habit, when I view its history, then all occurrences are displayed in chronological order with their timestamps.
     //Given a persisted occurrence, when I close and reopen the application, then the occurrence remains in that habit's history.
     //Given a nonexistent habit identifier, when I try to log or retrieve occurrences, then the operation is rejected with a useful message and no occurrence is saved.
@@ -161,18 +161,38 @@ public class HabitTests : IDisposable
     public async Task GivenExistingHabit_WhenOccurrenceLogged_ItPersists()
     {
         HabitCreateDto habit = new() { Name = "Exercise" };
-        HabitId habitId = await _habitService.CreateHabitAsync(habit);
+        Result<HabitId> habitResult = await _habitService.CreateHabitAsync(habit);
+        Assert.True(habitResult.IsSuccess);
+
+        HabitId habitId = habitResult.Value!;
 
         DateTimeOffset offset = DateTimeOffset.Now;
         string timestamp = offset.ToString();
 
         await _habitService.RecordOccurrenceAsync(habitId);
 
-        List<HabitOccurrenceViewDto> occurrences = await _habitService.GetHabitOccurrencesByHabitAsync(habitId);
+        Result<List<HabitOccurrenceViewDto>> occurrencesResult = await _habitService.GetHabitOccurrencesByHabitAsync(habitId);
+        Assert.True(occurrencesResult.IsSuccess);
+
+        List<HabitOccurrenceViewDto> occurrences = occurrencesResult.Value!;
 
         Assert.Single(occurrences);
         Assert.Equal(timestamp, occurrences[0].Timestamp);
     }
+
+    [Fact]
+    public async Task GivenOccurrence_WhenAppReopens_OccurrenceInHistory()
+    {
+        //E2E
+    }
+
+    [Fact]
+    public async Task GivenNonexistentHabitId_WhenLogOccurrence_RejectedWithMessage()
+    {
+        DateTimeOffset offset = DateTimeOffset.Now;
+
+    }
+
 
 
     public void Dispose()

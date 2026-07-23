@@ -7,7 +7,7 @@ public sealed class Habit
     public HabitId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
 
-    public IReadOnlyCollection<HabitOccurrence> Occurrences => _occurrences.AsReadOnly();
+    public IReadOnlyCollection<HabitOccurrence> Occurrences => _occurrences;
 
     private Habit() { }
 
@@ -29,8 +29,11 @@ public sealed class Habit
         Name = name.Trim();
     }
 
-    public void RecordOccurrence(DateTimeOffset dateTimeOffset)
+    public HabitOccurrenceId RecordOccurrence(DateTimeOffset dateTimeOffset)
     {
-        _occurrences.Add(new HabitOccurrence(dateTimeOffset, Id));
+        HabitOccurrence habitOccurrence = new(dateTimeOffset, Id);
+        _occurrences.Add(habitOccurrence);
+
+        return habitOccurrence.Id;
     }
 }

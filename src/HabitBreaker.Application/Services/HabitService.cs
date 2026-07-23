@@ -1,4 +1,5 @@
-﻿using HabitBreaker.Application.DTO;
+﻿using HabitBreaker.Application.Abstractions;
+using HabitBreaker.Application.DTO;
 using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -19,44 +20,60 @@ public class HabitService : IHabitService
         _timeProvider = timeProvider;
     }
 
-    public async Task<HabitId> CreateHabitAsync(HabitCreateDto createDto, CancellationToken cancellationToken = default)
+    public async Task<Result<HabitId>> CreateHabitAsync(HabitCreateDto createDto, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(createDto.Name))
         {
-            throw new FormatException("Habit Name cannot be empty");
+            return Result<HabitId>.Failure(HabitErrors.EmptyName);
         }
 
-        var habit = new Habit(createDto.Name);
+        var habit = MapToHabit(createDto);
 
+        //TODO: try catch?
         await _repository.AddAsync(habit, cancellationToken);
 
-        return habit.Id;
+        return Result<HabitId>.Success(habit.Id);
     }
 
-    public async Task<HabitViewDto> GetHabitByIdAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    private Habit MapToHabit(HabitCreateDto createDto)
     {
-        Habit dbHabit = await _repository.GetByIdAsync(habitId, cancellationToken);
-
-        return new HabitViewDto(dbHabit.Id.ToString(), dbHabit.Name);
+        return new Habit(createDto.Name);
     }
 
-    public async Task<List<HabitOccurrenceViewDto>> GetHabitOccurrencesByHabitAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    public async Task<Result<HabitViewDto>> GetHabitByIdAsync(HabitId habitId, CancellationToken cancellationToken = default)
     {
-        Habit dbHabit = await _repository.GetByIdAsync(habitId, cancellationToken);
+        Habit? habit = await _repository.GetByIdAsync(habitId, cancellationToken);
 
-        return dbHabit.Occurrences.Select(h => new HabitOccurrenceViewDto(h.Timestamp.ToString())).ToList();
+        if (habit is null)
+        {
+            return Result<HabitViewDto>.Failure(HabitErrors.NotFound);
+        }
+
+        return Result<HabitViewDto>.Success(MapToViewDto(habit));
     }
 
-    public async Task<List<HabitViewDto>> GetHabitsAsync(CancellationToken cancellationToken = default)
+    private HabitViewDto MapToViewDto(Habit habit)
     {
-        List<Habit> dbHabits = await _repository.GetAllAsync();
+        return new HabitViewDto(habit.Id.ToString(), habit.Name);
+    }
+
+    public async Task<Result<List<HabitOccurrenceViewDto>>> GetHabitOccurrencesByHabitAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<HabitOccurrence> habitOccurrences = await _repository.GetOccurrencesAsync(habitId, cancellationToken);
+
+        return habitOccurrences.Select(o => new HabitOccurrenceViewDto(o.Timestamp.ToString())).ToList();
+    }
+
+    public async Task<Result<List<HabitViewDto>>> GetHabitsAsync(CancellationToken cancellationToken = default)
+    {
+        List<Habit> dbHabits = await _repository.GetAllAsync(cancellationToken);
 
         return dbHabits.Select(h => new HabitViewDto(h.Id.ToString(), h.Name)).ToList();
     }
 
-    public async Task RecordOccurrenceAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    public Task<Result<HabitOccurrenceId>> RecordOccurrenceAsync(HabitId habitId, CancellationToken cancellationToken = default)
     {
-        await _repository.RecordOccurrenceAsync(habitId, _timeProvider.GetLocalNow(), cancellationToken);
+        return _repository.RecordOccurrenceAsync(habitId, _timeProvider.GetLocalNow(), cancellationToken);
     }
 
 }

@@ -24,6 +24,7 @@ internal sealed class HabitConfiguration : IEntityTypeConfiguration<Habit>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(x => x.Occurrences)
+            .HasField("_occurrences")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

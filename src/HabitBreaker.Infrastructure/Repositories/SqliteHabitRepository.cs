@@ -30,10 +30,11 @@ public sealed class SqliteHabitRepository : RepositoryBase, IHabitRepository
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
+        //return await context.Habits.FindAsync(id, cancellationToken) ?? throw new HabitNotFoundException(id);
         return await context.Habits.FindAsync(id, cancellationToken) ?? throw new HabitNotFoundException(id);
     }
 
-    public async Task RecordOccurrenceAsync(HabitId habitId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
+    public async Task<HabitOccurrenceId> RecordOccurrenceAsync(HabitId habitId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
@@ -44,9 +45,22 @@ public sealed class SqliteHabitRepository : RepositoryBase, IHabitRepository
                 cancellationToken)
             ?? throw new HabitNotFoundException(habitId);
 
-        habit.RecordOccurrence(timestamp);
+        HabitOccurrenceId habitOccurrenceId = habit.RecordOccurrence(timestamp);
 
         await context.SaveChangesAsync(cancellationToken);
+
+        return habitOccurrenceId;
+    }
+
+    public async Task<IReadOnlyList<HabitOccurrence>> GetOccurrencesAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var habitOccurrences = await context.HabitOccurrences
+            .Where(x => x.HabitId == habitId)
+            .ToListAsync(cancellationToken);
+
+        return habitOccurrences.OrderBy(x => x.Timestamp).ToList();
     }
 
     //public async Task SaveAsync(Habit habit, CancellationToken cancellationToken = default)
