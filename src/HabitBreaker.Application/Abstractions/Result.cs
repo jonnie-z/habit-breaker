@@ -24,6 +24,7 @@ public sealed record Result<T>
     private Result(bool isSuccess, T? value, Error? error)
     {
         IsSuccess = isSuccess;
+        Value = value;
         Error = error;
     }
 

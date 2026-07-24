@@ -35,11 +35,6 @@ public class HabitService : IHabitService
         return Result<HabitId>.Success(habit.Id);
     }
 
-    private Habit MapToHabit(HabitCreateDto createDto)
-    {
-        return new Habit(createDto.Name);
-    }
-
     public async Task<Result<HabitViewDto>> GetHabitByIdAsync(HabitId habitId, CancellationToken cancellationToken = default)
     {
         Habit? habit = await _repository.GetByIdAsync(habitId, cancellationToken);
@@ -49,31 +44,73 @@ public class HabitService : IHabitService
             return Result<HabitViewDto>.Failure(HabitErrors.NotFound);
         }
 
-        return Result<HabitViewDto>.Success(MapToViewDto(habit));
-    }
-
-    private HabitViewDto MapToViewDto(Habit habit)
-    {
-        return new HabitViewDto(habit.Id.ToString(), habit.Name);
-    }
-
-    public async Task<Result<List<HabitOccurrenceViewDto>>> GetHabitOccurrencesByHabitAsync(HabitId habitId, CancellationToken cancellationToken = default)
-    {
-        IReadOnlyList<HabitOccurrence> habitOccurrences = await _repository.GetOccurrencesAsync(habitId, cancellationToken);
-
-        return habitOccurrences.Select(o => new HabitOccurrenceViewDto(o.Timestamp.ToString())).ToList();
+        return Result<HabitViewDto>.Success(MapToHabitViewDto(habit));
     }
 
     public async Task<Result<List<HabitViewDto>>> GetHabitsAsync(CancellationToken cancellationToken = default)
     {
-        List<Habit> dbHabits = await _repository.GetAllAsync(cancellationToken);
+        List<Habit> dbHabits;
 
-        return dbHabits.Select(h => new HabitViewDto(h.Id.ToString(), h.Name)).ToList();
+        try
+        {
+            dbHabits = await _repository.GetAllAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return Result<List<HabitViewDto>>.Failure(new("GetHabits.Unknown", ex.Message));
+        }
+
+        List<HabitViewDto> habitViewDtos = dbHabits.Select(h => MapToHabitViewDto(h)).ToList();
+
+        return Result<List<HabitViewDto>>.Success(habitViewDtos);
     }
 
-    public Task<Result<HabitOccurrenceId>> RecordOccurrenceAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    public async Task<Result<HabitOccurrenceId>> RecordOccurrenceAsync(HabitId habitId, CancellationToken cancellationToken = default)
     {
-        return _repository.RecordOccurrenceAsync(habitId, _timeProvider.GetLocalNow(), cancellationToken);
+        HabitOccurrenceId habitOccurrenceId;
+
+        try
+        {
+            habitOccurrenceId = await _repository.RecordOccurrenceAsync(habitId, _timeProvider.GetLocalNow(), cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return Result<HabitOccurrenceId>.Failure(new("RecordOccurrence.Unknown", ex.Message));
+        }
+
+        return Result<HabitOccurrenceId>.Success(habitOccurrenceId);
     }
 
+    public async Task<Result<List<HabitOccurrenceViewDto>>> GetHabitOccurrencesByHabitAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<HabitOccurrence> habitOccurrences;
+
+        try
+        {
+            habitOccurrences = await _repository.GetOccurrencesAsync(habitId, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return Result<List<HabitOccurrenceViewDto>>.Failure(new("GetOccurrences.Unknown", ex.Message));
+        }
+
+        List<HabitOccurrenceViewDto> habitOccurrenceViewDtos = habitOccurrences.Select(o => MapToHabitOccurrenceViewDto(o)).ToList();
+
+        return Result<List<HabitOccurrenceViewDto>>.Success(habitOccurrenceViewDtos);
+    }
+
+    private static Habit MapToHabit(HabitCreateDto createDto)
+    {
+        return new Habit(createDto.Name);
+    }
+
+    private static HabitViewDto MapToHabitViewDto(Habit habit)
+    {
+        return new HabitViewDto(habit.Id.ToString(), habit.Name);
+    }
+
+    private static HabitOccurrenceViewDto MapToHabitOccurrenceViewDto(HabitOccurrence habitOccurrence)
+    {
+        return new HabitOccurrenceViewDto(habitOccurrence.Timestamp.ToString());
+    }
 }

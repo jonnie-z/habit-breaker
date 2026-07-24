@@ -1,5 +1,6 @@
 ﻿using HabitBreaker.Application.DTO;
 using HabitBreaker.Application.Interfaces;
+using HabitBreaker.Domain.Models;
 using HabitBreaker.Domain.Settings;
 
 namespace HabitBreaker.ConsoleApp;
@@ -76,7 +77,15 @@ public sealed class ConsoleApplication
 
     private async Task ListHabitsAsync(CancellationToken cancellationToken)
     {
-        var habits = await _habitService.GetHabitsAsync(cancellationToken);
+        var habitsResult = await _habitService.GetHabitsAsync(cancellationToken);
+
+        if (!habitsResult.IsSuccess)
+        {
+            Console.WriteLine($"No habits found.");
+            return;
+        }
+
+        var habits = habitsResult.Value!;
 
         foreach (var habit in habits)
         {

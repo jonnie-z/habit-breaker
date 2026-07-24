@@ -43,16 +43,15 @@ public class HabitTests : IDisposable
     public async Task WhenValidHabitCreated_HabitAppearsInList()
     {
         HabitCreateDto createDto = new() { Name = "habit1" };
-        HabitId? habitId = null;
 
-        try
-        {
-            habitId = await _habitService.CreateHabitAsync(createDto);
-        }
-        catch (Exception) {   }
-        List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
+        Result<HabitId> habitIdResult = await _habitService.CreateHabitAsync(createDto);
+        Assert.True(habitIdResult.IsSuccess);
 
-        Assert.NotNull(habitId);
+        Result<List<HabitViewDto>> habitsResult = await _habitService.GetHabitsAsync();
+        Assert.True(habitsResult.IsSuccess);
+
+        List<HabitViewDto> habits = habitsResult.Value!;
+
         Assert.Single(habits);
         Assert.Equal("habit1", habits[0].Name);
     }
@@ -63,12 +62,13 @@ public class HabitTests : IDisposable
         HabitCreateDto createDto = new();
         HabitId? habitId = null;
 
-        try
-        {
-            habitId = await _habitService.CreateHabitAsync(createDto);
-        }
-        catch (Exception) { }
-        List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
+        Result<HabitId> habitIdResult = await _habitService.CreateHabitAsync(createDto);
+        Assert.False(habitIdResult.IsSuccess);
+
+        Result<List<HabitViewDto>> habitsResult = await _habitService.GetHabitsAsync();
+        Assert.True(habitsResult.IsSuccess);
+
+        List<HabitViewDto> habits = habitsResult.Value!;
 
         Assert.Null(habitId);
         Assert.Empty(habits);
@@ -79,16 +79,16 @@ public class HabitTests : IDisposable
     {
         HabitCreateDto createDto1 = new() { Name = "habit1" };
         HabitCreateDto createDto2 = new() { Name = "habit2" };
-        HabitId? habit1Id = null;
-        HabitId? habit2Id = null;
 
-        try
-        {
-            habit1Id = await _habitService.CreateHabitAsync(createDto1);
-            habit2Id = await _habitService.CreateHabitAsync(createDto1);
-        }
-        catch (Exception) { }
-        List<HabitViewDto> habits = await _habitService.GetHabitsAsync();
+        Result<HabitId> habitIdResult1 = await _habitService.CreateHabitAsync(createDto1);
+        Result<HabitId> habitIdResult2 = await _habitService.CreateHabitAsync(createDto2);
+        Assert.True(habitIdResult1.IsSuccess);
+        Assert.True(habitIdResult2.IsSuccess);
+
+        Result<List<HabitViewDto>> habitsResult = await _habitService.GetHabitsAsync();
+        Assert.True(habitsResult.IsSuccess);
+
+        List<HabitViewDto> habits = habitsResult.Value!;
 
         Assert.NotEmpty(habits);
         Assert.NotEqual(habits[0].Id, habits[1].Id);
@@ -97,15 +97,16 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task Console_UserCanCreateHabit()
     {
-        var process = new Process();
-
-        process.StartInfo = new ProcessStartInfo
+        var process = new Process
         {
-            FileName = "HabitBreaker.ConsoleApp.exe",
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "HabitBreaker.ConsoleApp.exe",
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            }
         };
 
         process.Start();
@@ -125,15 +126,16 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task Console_UserCanListHabits()
     {
-        var process = new Process();
-
-        process.StartInfo = new ProcessStartInfo
+        var process = new Process
         {
-            FileName = "HabitBreaker.ConsoleApp.exe",
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "HabitBreaker.ConsoleApp.exe",
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            }
         };
 
         process.Start();
