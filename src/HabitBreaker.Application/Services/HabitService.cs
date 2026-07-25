@@ -20,8 +20,10 @@ public class HabitService : IHabitService
         _timeProvider = timeProvider;
     }
 
-    public async Task<Result<HabitId>> CreateHabitAsync(HabitCreateDto createDto, CancellationToken cancellationToken = default)
+    public async Task<Result<HabitId>> CreateHabitAsync(string name, CancellationToken cancellationToken = default)
     {
+        var createDto = MapToHabitCreateDto(name);
+
         if (string.IsNullOrEmpty(createDto.Name))
         {
             return Result<HabitId>.Failure(HabitErrors.EmptyName);
@@ -35,9 +37,26 @@ public class HabitService : IHabitService
         return Result<HabitId>.Success(habit.Id);
     }
 
+    private static HabitCreateDto MapToHabitCreateDto(string name)
+    {
+        return new HabitCreateDto() { Name = name ?? string.Empty } ;
+    }
+
     public async Task<Result<HabitViewDto>> GetHabitByIdAsync(HabitId habitId, CancellationToken cancellationToken = default)
     {
         Habit? habit = await _repository.GetByIdAsync(habitId, cancellationToken);
+
+        if (habit is null)
+        {
+            return Result<HabitViewDto>.Failure(HabitErrors.NotFound);
+        }
+
+        return Result<HabitViewDto>.Success(MapToHabitViewDto(habit));
+    }
+
+    public async Task<Result<HabitViewDto>> GetHabitByNameAsync(string habitName, CancellationToken cancellationToken = default)
+    {
+        Habit? habit = await _repository.GetByNameAsync(habitName, cancellationToken);
 
         if (habit is null)
         {
@@ -73,6 +92,10 @@ public class HabitService : IHabitService
         {
             habitOccurrenceId = await _repository.RecordOccurrenceAsync(habitId, _timeProvider.GetLocalNow(), cancellationToken);
         }
+        catch (HabitNotFoundException)
+        {
+            return Result<HabitOccurrenceId>.Failure(HabitErrors.NotFound);
+        }
         catch (Exception ex)
         {
             return Result<HabitOccurrenceId>.Failure(new("RecordOccurrence.Unknown", ex.Message));
@@ -106,11 +129,11 @@ public class HabitService : IHabitService
 
     private static HabitViewDto MapToHabitViewDto(Habit habit)
     {
-        return new HabitViewDto(habit.Id.ToString(), habit.Name);
+        return new HabitViewDto(habit.Id, habit.Name);
     }
 
     private static HabitOccurrenceViewDto MapToHabitOccurrenceViewDto(HabitOccurrence habitOccurrence)
     {
-        return new HabitOccurrenceViewDto(habitOccurrence.Timestamp.ToString());
+        return new HabitOccurrenceViewDto(habitOccurrence.Id, habitOccurrence.Timestamp.ToString());
     }
 }

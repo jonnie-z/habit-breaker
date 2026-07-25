@@ -2,6 +2,7 @@
 using HabitBreaker.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using HabitBreaker.Infrastructure.Persistence;
+using HabitBreaker.Application.Abstractions;
 
 namespace HabitBreaker.Infrastructure.Repositories;
 
@@ -30,8 +31,14 @@ public sealed class SqliteHabitRepository : RepositoryBase, IHabitRepository
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
-        //return await context.Habits.FindAsync(id, cancellationToken) ?? throw new HabitNotFoundException(id);
         return await context.Habits.FindAsync(id, cancellationToken) ?? throw new HabitNotFoundException(id);
+    }
+
+    public async Task<Habit> GetByNameAsync(string habitName, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await context.Habits.SingleOrDefaultAsync(x => x.Name == habitName, cancellationToken) ?? throw new HabitNotFoundException(habitName);
     }
 
     public async Task<HabitOccurrenceId> RecordOccurrenceAsync(HabitId habitId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
@@ -72,23 +79,4 @@ public sealed class SqliteHabitRepository : RepositoryBase, IHabitRepository
 
     //    await context.SaveChangesAsync(cancellationToken);
     //}
-
-    public class HabitNotFoundException : Exception
-    {
-        public HabitNotFoundException()
-        {
-        }
-
-        public HabitNotFoundException(string? message) : base(message)
-        {
-        }
-
-        public HabitNotFoundException(string? message, Exception? innerException) : base(message, innerException)
-        {
-        }
-
-        public HabitNotFoundException(HabitId habitId) : base(habitId.ToString())
-        {
-        }
-    }
 }

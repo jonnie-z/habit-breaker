@@ -8,26 +8,30 @@ using HabitBreaker.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestPlatform.Utilities;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace HabitBreaker.Core.Tests;
 
 public class HabitTests : IDisposable
 {
+    private readonly AppDbContext _context;
     private readonly SqliteConnection _connection;
     private readonly IHabitService _habitService;
 
     public HabitTests()
     {
-        _connection = new SqliteConnection("DataSource=:memory:");
+        _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(_connection)
             .Options;
 
-        using var context = new AppDbContext(options);
-        context.Database.EnsureCreated();
+        _context = new AppDbContext(options);
+        _context.Database.EnsureCreated();
 
         var contextFactory = new TestDbContextFactory(options);
 
@@ -97,60 +101,32 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task Console_UserCanCreateHabit()
     {
-        var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = "HabitBreaker.ConsoleApp.exe",
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false
-            }
-        };
+        using var database = new TemporaryConsoleDatabase();
 
-        process.Start();
+        ConsoleRunResult runResult = await RunConsoleAsync(
+            database.ConnectionString,
+            "1",
+            "Exercise",
+            "0");
 
-        await process.StandardInput.WriteLineAsync("1");
-        await process.StandardInput.WriteLineAsync("Exercise");
-        await process.StandardInput.WriteLineAsync("0");
-        process.StandardInput.Close();
-
-        string output = await process.StandardOutput.ReadToEndAsync();
-
-        await process.WaitForExitAsync();
-
-        Assert.Contains("Habit created.", output);
+        Assert.True(runResult.ExitCode == 0, runResult.Error);
+        Assert.Contains("Habit created.", runResult.Output);
     }
 
     [Fact]
     public async Task Console_UserCanListHabits()
     {
-        var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = "HabitBreaker.ConsoleApp.exe",
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false
-            }
-        };
+        using var database = new TemporaryConsoleDatabase();
 
-        process.Start();
+        ConsoleRunResult runResult = await RunConsoleAsync(
+            database.ConnectionString,
+            "1",
+            "Exercise",
+            "2",
+            "0");
 
-        await process.StandardInput.WriteLineAsync("1");
-        await process.StandardInput.WriteLineAsync("Exercise");
-        await process.StandardInput.WriteLineAsync("2");
-        await process.StandardInput.WriteLineAsync("0");
-        process.StandardInput.Close();
-
-        string output = await process.StandardOutput.ReadToEndAsync();
-
-        await process.WaitForExitAsync();
-
-        Assert.Contains(": Exercise", output);
+        Assert.True(runResult.ExitCode == 0, runResult.Error);
+        Assert.Contains(": Exercise", runResult.Output);
     }
 
     //Given multiple occurrences for a habit, when I view its history, then all occurrences are displayed in chronological order with their timestamps.
@@ -183,9 +159,50 @@ public class HabitTests : IDisposable
     }
 
     [Fact]
-    public async Task GivenOccurrence_WhenAppReopens_OccurrenceInHistory()
+    public async Task Console_GivenOccurrences_CanBeListedForHabit()
     {
-        //E2E
+        using var database = new TemporaryConsoleDatabase();
+
+        ConsoleRunResult runResult = await RunConsoleAsync(
+            database.ConnectionString,
+            "1",
+            "Exercise",
+            "3",
+            "Exercise",
+            "4",
+            "Exercise",
+            "0");
+
+        Assert.True(runResult.ExitCode == 0, runResult.Error);
+
+        Assert.Contains("'Exercise':", runResult.Output);
+        Assert.Contains("1:", runResult.Output);
+    }
+
+    [Fact]
+    public async Task Console_GivenOccurrence_WhenAppReopens_OccurrenceInHistory()
+    {
+        using var database = new TemporaryConsoleDatabase();
+
+        ConsoleRunResult createResult = await RunConsoleAsync(
+            database.ConnectionString,
+            "1",
+            "Exercise",
+            "3",
+            "Exercise",
+            "0");
+
+        Assert.True(createResult.ExitCode == 0, createResult.Error);
+
+        ConsoleRunResult listResult = await RunConsoleAsync(
+            database.ConnectionString,
+            "4",
+            "Exercise",
+            "0");
+
+        Assert.True(listResult.ExitCode == 0, createResult.Error);
+        Assert.Contains("'Exercise':", listResult.Output);
+        Assert.Contains("1:", listResult.Output);
     }
 
     [Fact]
@@ -193,12 +210,41 @@ public class HabitTests : IDisposable
     {
         DateTimeOffset offset = DateTimeOffset.Now;
 
+        Result<HabitOccurrenceId> habitOccurrenceResult = await _habitService.RecordOccurrenceAsync(new(new()));
+
+        Assert.False(habitOccurrenceResult.IsSuccess);
+        Assert.NotNull(habitOccurrenceResult.Error);
+        Assert.NotNull(habitOccurrenceResult.Error.Description);
     }
 
+    private static async Task<ConsoleRunResult> RunConsoleAsync(string connectionString,
+        params string[] inputLines)
+    {
+        await using var application = new ConsoleAppProcess(connectionString);
+
+        application.Start();
+
+        foreach (string line in inputLines)
+        {
+            await application.Process.StandardInput.WriteLineAsync(line);
+        }
+
+        application.Process.StandardInput.Close();
+
+        Task<string> outputTask = application.Process.StandardOutput.ReadToEndAsync();
+
+        Task<string> errorTask = application.Process.StandardError.ReadToEndAsync();
+
+        await application.Process.WaitForExitAsync();
+
+        return new ConsoleRunResult(application.Process.ExitCode, await outputTask, await errorTask);
+    }
 
 
     public void Dispose()
     {
+        _context.Dispose();
+        _connection.Close();
         _connection.Dispose();
     }
 }

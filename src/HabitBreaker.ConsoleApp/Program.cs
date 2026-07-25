@@ -1,6 +1,10 @@
 ﻿using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Application.Services;
 using HabitBreaker.ConsoleApp;
+using HabitBreaker.ConsoleApp.Commands;
+using HabitBreaker.ConsoleApp.Input;
+using HabitBreaker.ConsoleApp.Menus;
+using HabitBreaker.ConsoleApp.Output;
 using HabitBreaker.Domain.Settings;
 using HabitBreaker.Infrastructure.Persistence;
 using HabitBreaker.Infrastructure.Repositories;
@@ -29,12 +33,23 @@ builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseSqlite(
 builder.Services.AddTransient<IHabitRepository, SqliteHabitRepository>();
 builder.Services.AddTransient<IHabitService, HabitService>();
 builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddTransient<CreateHabitCommand>();
+builder.Services.AddTransient<ListHabitsCommand>();
+
+builder.Services.AddSingleton<IConsoleInput, ConsoleInput>();
+builder.Services.AddSingleton<IConsoleOutput, ConsoleOutput>();
+builder.Services.AddSingleton<MenuCommands>();
+
+builder.Services.AddTransient<MainMenu>();
 builder.Services.AddTransient<ConsoleApplication>();
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.SetMinimumLevel(LogLevel.Information);
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+
+
 
 using IHost host = builder.Build();
 

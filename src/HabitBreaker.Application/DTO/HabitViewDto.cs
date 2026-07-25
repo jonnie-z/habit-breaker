@@ -1,11 +1,13 @@
-﻿namespace HabitBreaker.Application.DTO;
+﻿using HabitBreaker.Domain.Models;
+
+namespace HabitBreaker.Application.DTO;
 
 public class HabitViewDto
 {
-    public string? Id { get; private set; }
+    public HabitId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
 
-    public HabitViewDto(string id, string name)
+    public HabitViewDto(HabitId id, string name)
     {
         Id = id;
         Name = name;
@@ -13,6 +15,6 @@ public class HabitViewDto
 
     public override string ToString()
     {
-        return $"{Id} - {Name}";
+        return $"{Name}";
     }
 }
