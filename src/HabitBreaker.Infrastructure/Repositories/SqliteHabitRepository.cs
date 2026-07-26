@@ -1,39 +1,82 @@
 ﻿using HabitBreaker.Domain.Models;
-using HabitBreaker.Infrastructure.Context;
-using HabitBreaker.Infrastructure.Interfaces;
+using HabitBreaker.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using HabitBreaker.Infrastructure.Persistence;
+using HabitBreaker.Application.Abstractions;
 
 namespace HabitBreaker.Infrastructure.Repositories;
 
-public sealed class SqliteHabitRepository : IHabitRepository
+public sealed class SqliteHabitRepository : RepositoryBase, IHabitRepository
 {
-    private readonly IDbContextFactory<AppDbContext> _contextFactory;
+    //TODO: Think about using scoped context in the future (inject context instead of context factory and use IServiceScope when calling HabitService)
+    public SqliteHabitRepository(IDbContextFactory<AppDbContext> contextFactory) : base(contextFactory) { }
 
-    public SqliteHabitRepository(IDbContextFactory<AppDbContext> contextFactory)
+    public async Task AddAsync(Habit habit, CancellationToken cancellationToken = default)
     {
-        _contextFactory = contextFactory;
-    }
-
-    public async Task AddAsync(HabitModel habit, CancellationToken cancellationToken = default)
-    {
-        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
         context.Habits.Add(habit);
 
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<List<HabitModel>> GetAllAsync()
+    public async Task<List<Habit>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await context.Habits.ToListAsync();
+        return await context.Habits.ToListAsync(cancellationToken);
     }
 
-    public async Task<HabitModel?> GetByIdAsync(string id)
+    public async Task<Habit> GetByIdAsync(HabitId id, CancellationToken cancellationToken = default)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await context.Habits.FindAsync(id);
+        return await context.Habits.FindAsync(id, cancellationToken) ?? throw new HabitNotFoundException(id);
     }
+
+    public async Task<Habit> GetByNameAsync(string habitName, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+
+        return await context.Habits.SingleOrDefaultAsync(x => x.Name == habitName, cancellationToken) ?? throw new HabitNotFoundException(habitName);
+    }
+
+    public async Task<HabitOccurrenceId> RecordOccurrenceAsync(HabitId habitId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+
+        Habit habit = await context.Habits
+            .Include(x => x.Occurrences)
+            .SingleOrDefaultAsync(
+                x => x.Id == habitId,
+                cancellationToken)
+            ?? throw new HabitNotFoundException(habitId);
+
+        HabitOccurrenceId habitOccurrenceId = habit.RecordOccurrence(timestamp);
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return habitOccurrenceId;
+    }
+
+    public async Task<IReadOnlyList<HabitOccurrence>> GetOccurrencesAsync(HabitId habitId, CancellationToken cancellationToken = default)
+    {
+        await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+
+        var habitOccurrences = await context.HabitOccurrences
+            .Where(x => x.HabitId == habitId)
+            .ToListAsync(cancellationToken);
+
+        return habitOccurrences.OrderBy(x => x.Timestamp).ToList();
+    }
+
+    //public async Task SaveAsync(Habit habit, CancellationToken cancellationToken = default)
+    //{
+    //    await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
+
+    //    var dbHabit = await context.Habits.FindAsync(habit.Id, cancellationToken);
+
+
+    //    await context.SaveChangesAsync(cancellationToken);
+    //}
 }
