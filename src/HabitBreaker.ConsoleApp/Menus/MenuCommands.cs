@@ -22,6 +22,8 @@ public class MenuCommands
     [
         new CreateHabitCommand(_habitService, _input, _output),
         new ListHabitsCommand(_habitService, _output),
+        new RecordOccurrenceCommand(_habitService, _input, _output),
+        new ListOccurrencesCommand(_habitService, _input, _output),
         new ExitCommand()
     ]; 
 

@@ -2,16 +2,19 @@
 using HabitBreaker.Application.DTO;
 using HabitBreaker.Application.Interfaces;
 using HabitBreaker.Application.Services;
+using HabitBreaker.ConsoleApp.Commands;
 using HabitBreaker.Domain.Models;
 using HabitBreaker.Infrastructure.Persistence;
 using HabitBreaker.Infrastructure.Repositories;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.VisualStudio.TestPlatform.Utilities;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
-using static System.Net.Mime.MediaTypeNames;
+using Microsoft.VisualStudio.TestPlatform.CommunicationUtilities;
+using Newtonsoft.Json.Linq;
+using System.Globalization;
+using System.Numerics;
+using System.Timers;
 
 namespace HabitBreaker.Core.Tests;
 
@@ -46,9 +49,7 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task WhenValidHabitCreated_HabitAppearsInList()
     {
-        HabitCreateDto createDto = new() { Name = "habit1" };
-
-        Result<HabitId> habitIdResult = await _habitService.CreateHabitAsync(createDto);
+        Result<HabitId> habitIdResult = await _habitService.CreateHabitAsync("habit1");
         Assert.True(habitIdResult.IsSuccess);
 
         Result<List<HabitViewDto>> habitsResult = await _habitService.GetHabitsAsync();
@@ -63,10 +64,9 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task WhenHabitCreatedWithEmptyName_HabitCreationRejected()
     {
-        HabitCreateDto createDto = new();
         HabitId? habitId = null;
 
-        Result<HabitId> habitIdResult = await _habitService.CreateHabitAsync(createDto);
+        Result<HabitId> habitIdResult = await _habitService.CreateHabitAsync(string.Empty);
         Assert.False(habitIdResult.IsSuccess);
 
         Result<List<HabitViewDto>> habitsResult = await _habitService.GetHabitsAsync();
@@ -81,11 +81,8 @@ public class HabitTests : IDisposable
     [Fact]
     public async Task WhenMultipleHabitsCreated_EachHaveUniqueIdentifiers()
     {
-        HabitCreateDto createDto1 = new() { Name = "habit1" };
-        HabitCreateDto createDto2 = new() { Name = "habit2" };
-
-        Result<HabitId> habitIdResult1 = await _habitService.CreateHabitAsync(createDto1);
-        Result<HabitId> habitIdResult2 = await _habitService.CreateHabitAsync(createDto2);
+        Result<HabitId> habitIdResult1 = await _habitService.CreateHabitAsync("habit1");
+        Result<HabitId> habitIdResult2 = await _habitService.CreateHabitAsync("habit2");
         Assert.True(habitIdResult1.IsSuccess);
         Assert.True(habitIdResult2.IsSuccess);
 
@@ -107,7 +104,7 @@ public class HabitTests : IDisposable
             database.ConnectionString,
             "1",
             "Exercise",
-            "0");
+            "5");
 
         Assert.True(runResult.ExitCode == 0, runResult.Error);
         Assert.Contains("Habit created.", runResult.Output);
@@ -123,23 +120,17 @@ public class HabitTests : IDisposable
             "1",
             "Exercise",
             "2",
-            "0");
+            "5");
 
         Assert.True(runResult.ExitCode == 0, runResult.Error);
         Assert.Contains(": Exercise", runResult.Output);
     }
 
-    //Given multiple occurrences for a habit, when I view its history, then all occurrences are displayed in chronological order with their timestamps.
-    //Given a persisted occurrence, when I close and reopen the application, then the occurrence remains in that habit's history.
-    //Given a nonexistent habit identifier, when I try to log or retrieve occurrences, then the operation is rejected with a useful message and no occurrence is saved.
-    //Given two habits, when I view one habit's history, then occurrences belonging to the other habit are not included.
-
     // ** [HB-002] ** //
     [Fact]
     public async Task GivenExistingHabit_WhenOccurrenceLogged_ItPersists()
     {
-        HabitCreateDto habit = new() { Name = "Exercise" };
-        Result<HabitId> habitResult = await _habitService.CreateHabitAsync(habit);
+        Result<HabitId> habitResult = await _habitService.CreateHabitAsync("Exercise");
         Assert.True(habitResult.IsSuccess);
 
         HabitId habitId = habitResult.Value!;
@@ -171,7 +162,7 @@ public class HabitTests : IDisposable
             "Exercise",
             "4",
             "Exercise",
-            "0");
+            "5");
 
         Assert.True(runResult.ExitCode == 0, runResult.Error);
 
@@ -190,7 +181,7 @@ public class HabitTests : IDisposable
             "Exercise",
             "3",
             "Exercise",
-            "0");
+            "5");
 
         Assert.True(createResult.ExitCode == 0, createResult.Error);
 
@@ -198,7 +189,7 @@ public class HabitTests : IDisposable
             database.ConnectionString,
             "4",
             "Exercise",
-            "0");
+            "5");
 
         Assert.True(listResult.ExitCode == 0, createResult.Error);
         Assert.Contains("'Exercise':", listResult.Output);
@@ -217,6 +208,74 @@ public class HabitTests : IDisposable
         Assert.NotNull(habitOccurrenceResult.Error.Description);
     }
 
+    [Fact]
+    public async Task WhenListHabitsCommandInvoked_DisplaysEmptyMessage()
+    {
+        var console = new FakeConsole();
+
+        var command = new ListHabitsCommand(_habitService, console);
+
+        await command.ExecuteAsync();
+
+        Assert.Contains("No habits have been created.", console.ToString());
+    }
+
+    [Fact]
+    public async Task GivenTwoHabits_WhenViewHabitHistory_OnlyOwnedOccurrencesShow()
+    {
+        var setupConsole = new FakeConsole("Smoking", "Drinking", "Smoking", "Drinking");
+        var resultConsole = new FakeConsole("Smoking");
+
+        List<IConsoleCommand> commands =
+            [
+                new CreateHabitCommand(_habitService, setupConsole, setupConsole),
+                new CreateHabitCommand(_habitService, setupConsole, setupConsole),
+                new RecordOccurrenceCommand(_habitService, setupConsole, setupConsole),
+                new RecordOccurrenceCommand(_habitService, setupConsole, setupConsole),
+                new ListOccurrencesCommand(_habitService, resultConsole, resultConsole)
+            ];
+
+        foreach (var command in commands)
+        {
+            await command.ExecuteAsync();
+        }
+
+        Assert.Contains("1:", resultConsole.ToString());
+        Assert.DoesNotContain("2:", resultConsole.ToString());
+    }
+
+    // ** [HB-003] ** //
+
+    //Given occurrences separated by clean days, when I view progress, then the current chain, maximum chain, and number of broken chains match the history.
+    //Given multiple occurrences on one calendar day, when progress is calculated, then they increase the occurrence total individually but represent only one occurrence-day and one possible chain break.
+    //Given an occurrence today, when I view progress, then the current chain is zero even though today is not yet complete.
+    //Given no occurrence today, when I view progress, then the current chain includes consecutive clean completed days through yesterday but does not count the unfinished current day.
+    //Given at least one occurrence, when I view progress, then I see the exact elapsed time since the most recent occurrence.
+    //Given a nonexistent habit identifier, when I request progress, then the operation is rejected with a useful message.
+
+    [Fact]
+    public async Task GivenNoOccurrences_WhenViewProgress_SummaryShowNoBrokenChains()
+    {
+        //    Given a habit with no occurrences, when I view its progress, then the current and maximum chains reflect the completed clean days since tracking began and broken chains is zero.
+        // create habit, do not create occurrences
+        var console = new FakeConsole("");
+
+        var createHabitCommand = new CreateHabitCommand(_habitService, console, console);
+        await createHabitCommand.ExecuteAsync();
+
+        // generate summary
+        var generateSummaryCommand = new GenerateSummaryCommand(_habitService, console, console);
+        await generateSummaryCommand.ExecuteAsync();
+
+        // assert current chains
+
+        // assert maximum chains
+
+        // assert broken chains zero
+    }
+
+
+    // ** HELPERS **
     private static async Task<ConsoleRunResult> RunConsoleAsync(string connectionString,
         params string[] inputLines)
     {

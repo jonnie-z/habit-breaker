@@ -27,18 +27,18 @@ public sealed class SqliteHabitRepository : RepositoryBase, IHabitRepository
         return await context.Habits.ToListAsync(cancellationToken);
     }
 
-    public async Task<Habit> GetByIdAsync(HabitId id, CancellationToken cancellationToken = default)
+    public async Task<Habit?> GetByIdAsync(HabitId id, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await context.Habits.FindAsync(id, cancellationToken) ?? throw new HabitNotFoundException(id);
+        return await context.Habits.FindAsync(id, cancellationToken);
     }
 
-    public async Task<Habit> GetByNameAsync(string habitName, CancellationToken cancellationToken = default)
+    public async Task<Habit?> GetByNameAsync(string habitName, CancellationToken cancellationToken = default)
     {
         await using var context = await ContextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await context.Habits.SingleOrDefaultAsync(x => x.Name == habitName, cancellationToken) ?? throw new HabitNotFoundException(habitName);
+        return await context.Habits.SingleOrDefaultAsync(x => x.Name == habitName, cancellationToken);
     }
 
     public async Task<HabitOccurrenceId> RecordOccurrenceAsync(HabitId habitId, DateTimeOffset timestamp, CancellationToken cancellationToken = default)

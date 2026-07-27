@@ -27,11 +27,17 @@ public sealed class ListHabitsCommand : IConsoleCommand
 
         if (!habitsResult.IsSuccess)
         {
-            _output.WriteLine($"No habits found.");
+            _output.WriteLine($"An issue occurred getting Habits.");
             return MenuAction.Continue;
         }
 
         var habits = habitsResult.Value!;
+
+        if (habits.Count == 0)
+        {
+            _output.WriteLine("No habits have been created.");
+            return MenuAction.Continue;
+        }
 
         int count = 1;
         foreach (var habit in habits)

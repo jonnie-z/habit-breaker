@@ -24,8 +24,7 @@ public sealed class CreateHabitCommand : IConsoleCommand
         _output = output;
     }
 
-    public async Task<MenuAction> ExecuteAsync(
-        CancellationToken cancellationToken = default)
+    public async Task<MenuAction> ExecuteAsync(CancellationToken cancellationToken = default)
     {
         _output.Write("Habit name: ");
 
