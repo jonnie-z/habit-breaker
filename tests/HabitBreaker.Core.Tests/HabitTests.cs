@@ -120,6 +120,7 @@ public class HabitTests : IDisposable
             "1",
             "Exercise",
             "2",
+            "",
             "5");
 
         Assert.True(runResult.ExitCode == 0, runResult.Error);
@@ -213,7 +214,7 @@ public class HabitTests : IDisposable
     {
         var console = new FakeConsole();
 
-        var command = new ListHabitsCommand(_habitService, console);
+        var command = new ListHabitsCommand(_habitService, console, console);
 
         await command.ExecuteAsync();
 
@@ -241,7 +242,7 @@ public class HabitTests : IDisposable
         }
 
         Assert.Contains("1:", resultConsole.ToString());
-        Assert.DoesNotContain("2:", resultConsole.ToString());
+        Assert.DoesNotContain("2: ", resultConsole.ToString());
     }
 
     // ** [HB-003] ** //
@@ -258,20 +259,25 @@ public class HabitTests : IDisposable
     {
         //    Given a habit with no occurrences, when I view its progress, then the current and maximum chains reflect the completed clean days since tracking began and broken chains is zero.
         // create habit, do not create occurrences
-        var console = new FakeConsole("");
+        var console = new FakeConsole("Flexercise");
 
         var createHabitCommand = new CreateHabitCommand(_habitService, console, console);
         await createHabitCommand.ExecuteAsync();
+        Result<HabitViewDto> habitViewResult = await _habitService.GetHabitByNameAsync("Flexercise");
+        if (!habitViewResult.IsSuccess)
+        {
+            throw new Exception("Habit should have been created.");
+        }
+
+        HabitId habitId = habitViewResult.Value!.Id;
 
         // generate summary
-        var generateSummaryCommand = new GenerateSummaryCommand(_habitService, console, console);
+        var generateSummaryCommand = new GenerateHabitSummaryCommand(habitId, _habitService, console, console);
         await generateSummaryCommand.ExecuteAsync();
 
-        // assert current chains
-
-        // assert maximum chains
-
-        // assert broken chains zero
+        Assert.Contains("Current Chain: 0", console.ToString());
+        Assert.Contains("Maximum Chain: 0", console.ToString());
+        Assert.Contains("Broken Chains: 0", console.ToString());
     }
 
 

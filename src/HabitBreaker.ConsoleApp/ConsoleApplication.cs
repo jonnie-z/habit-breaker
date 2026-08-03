@@ -1,6 +1,4 @@
-﻿using HabitBreaker.Application.Interfaces;
-using HabitBreaker.ConsoleApp.Menus;
-using HabitBreaker.Domain.Settings;
+﻿using HabitBreaker.ConsoleApp.Menus;
 
 namespace HabitBreaker.ConsoleApp;
 
