@@ -1,20 +1,7 @@
-﻿using HabitBreaker.Application.Abstractions;
-using HabitBreaker.Application.DTO;
-using HabitBreaker.Application.Interfaces;
-using HabitBreaker.Application.Services;
-using HabitBreaker.ConsoleApp.Commands;
-using HabitBreaker.Domain.Models;
-using HabitBreaker.Infrastructure.Persistence;
-using HabitBreaker.Infrastructure.Repositories;
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.VisualStudio.TestPlatform.CommunicationUtilities;
-using Newtonsoft.Json.Linq;
-using System.Globalization;
-using System.Numerics;
-using System.Timers;
+using Microsoft.Extensions.Time.Testing;
 
 namespace HabitBreaker.Core.Tests;
 
@@ -41,11 +28,11 @@ public class HabitTests : IDisposable
         IHabitRepository repository = new SqliteHabitRepository(contextFactory);
 
         var logger = NullLogger<HabitService>.Instance;
-        var timeProvider = TimeProvider.System;
-        _habitService = new HabitService(repository, logger, timeProvider);
+        FakeTimeProvider fakeTimeProvider = new(new(2000, 1, 1, 0, 0, 0, TimeZoneInfo.Utc.BaseUtcOffset));
+        _habitService = new HabitService(repository, logger, fakeTimeProvider);
     }
 
-    // ** [HB-001] ** //
+    #region [HB-001]
     [Fact]
     public async Task WhenValidHabitCreated_HabitAppearsInList()
     {
@@ -126,8 +113,9 @@ public class HabitTests : IDisposable
         Assert.True(runResult.ExitCode == 0, runResult.Error);
         Assert.Contains(": Exercise", runResult.Output);
     }
+    #endregion
 
-    // ** [HB-002] ** //
+    #region [HB-002]
     [Fact]
     public async Task GivenExistingHabit_WhenOccurrenceLogged_ItPersists()
     {
@@ -244,8 +232,9 @@ public class HabitTests : IDisposable
         Assert.Contains("1:", resultConsole.ToString());
         Assert.DoesNotContain("2: ", resultConsole.ToString());
     }
+    #endregion
 
-    // ** [HB-003] ** //
+    #region [HB-003]
 
     //Given occurrences separated by clean days, when I view progress, then the current chain, maximum chain, and number of broken chains match the history.
     //Given multiple occurrences on one calendar day, when progress is calculated, then they increase the occurrence total individually but represent only one occurrence-day and one possible chain break.
@@ -279,7 +268,7 @@ public class HabitTests : IDisposable
         Assert.Contains("Maximum Chain: 0", console.ToString());
         Assert.Contains("Broken Chains: 0", console.ToString());
     }
-
+    #endregion
 
     // ** HELPERS **
     private static async Task<ConsoleRunResult> RunConsoleAsync(string connectionString,

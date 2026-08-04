@@ -1,7 +1,4 @@
 <Solution>
-  <Project Path="src/HabitBreaker.Application/HabitBreaker.Application.csproj" />
   <Project Path="src/HabitBreaker.ConsoleApp/HabitBreaker.ConsoleApp.csproj" Id="e17beb8e-35d5-4dca-a948-91f8c778d02d" />
-  <Project Path="src/HabitBreaker.Domain/HabitBreaker.Domain.csproj" />
-  <Project Path="src/HabitBreaker.Infrastructure/HabitBreaker.Infrastructure.csproj" />
   <Project Path="tests/HabitBreaker.Core.Tests/HabitBreaker.Core.Tests.csproj" />
 </Solution>

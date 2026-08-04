@@ -12,7 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\HabitBreaker.Application\HabitBreaker.Application.csproj" />
     <ProjectReference Include="..\HabitBreaker.Domain\HabitBreaker.Domain.csproj" />
     <ProjectReference Include="..\HabitBreaker.Infrastructure\HabitBreaker.Infrastructure.csproj" />
   </ItemGroup>
